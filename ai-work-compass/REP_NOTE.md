@@ -1,0 +1,3 @@
+# Rep Note — AI Work Compass
+
+I built a local browser tool to keep an AI-assisted work session anchored to its original goal, evidence, next action, and a clear stopping condition. Codex helped design and implement the HTML/JavaScript; I accepted the one-active-session rule, added explicit AI-use and verification fields, and verified that saved sessions persist after reload, can be ended without deletion, and preserve form input after validation errors. Next I would use it during several unrelated assignments and revise the fields only when repeated use shows that a field is missing or unclear.
