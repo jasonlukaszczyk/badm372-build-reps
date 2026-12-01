@@ -4,11 +4,9 @@ I built a small local browser tool that sorts email overload into "Do today," "R
 
 ## Pain Detective
 
-<!-- TODO (Jason): replace each line with your own short answer before submitting. -->
-
-- **How often does this happen?** _TODO_
-- **How painful is it?** _TODO_
-- **Do I experience it myself?** _TODO_
-- **Who else has it?** _TODO_
-- **What do people do about it today?** _TODO_
-- **Would anyone pay to make it go away?** _TODO_
+- **How often does this happen?** Daily. Important messages get buried under newsletters, notifications, and class or team announcements.
+- **How painful is it?** Moderate. It costs time and adds stress when I have to catch up on something I should have seen earlier.
+- **Do I experience it myself?** Yes. That is why I chose this problem.
+- **Who else has it?** Most students and office workers who use one inbox for classes, work, and personal accounts.
+- **What do people do about it today?** I usually search for a message later when I need it. Others star or flag messages, leave them unread, or use filters and folders.
+- **Would anyone pay to make it go away?** Some people do: paid email tools such as SaneBox and Superhuman sell triage and prioritization. A free, private, local tool like this is enough for my own use.
