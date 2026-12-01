@@ -1,0 +1,6 @@
+{
+  "name": "badm372-build-reps",
+  "private": true,
+  "scripts": { "verify": "node tests/verify.js" },
+  "devDependencies": { "jsdom": "^24.0.0" }
+}
