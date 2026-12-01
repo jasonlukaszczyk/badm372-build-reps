@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inbox Triage Board</title>
+    <style>
+      :root { color-scheme: light; --ink:#162033; --muted:#596579; --line:#d7deea; --bg:#f4f7fb; --card:#fff; --accent:#1c5fd4; --danger:#a72929; }
+      * { box-sizing:border-box; } body { margin:0; font:16px/1.45 system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+      main { max-width:1100px; margin:auto; padding:32px 20px 56px; } h1 { margin:0; } .lede { color:var(--muted); max-width:760px; }
+      .notice { background:#eaf1ff; border-left:4px solid var(--accent); padding:12px 14px; border-radius:4px; }
+      form,.column { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; box-shadow:0 2px 7px #1c2a4010; }
+      form { display:grid; gap:13px; margin:24px 0; } label { font-weight:650; display:grid; gap:5px; } input,textarea,select,button { font:inherit; } input,textarea,select { width:100%; border:1px solid #aebbd0; border-radius:6px; padding:9px; color:var(--ink); background:#fff; } textarea { min-height:86px; resize:vertical; }
+      .form-grid { display:grid; grid-template-columns:2fr 1fr; gap:13px; } button { border:0; border-radius:6px; padding:9px 14px; cursor:pointer; background:var(--accent); color:#fff; font-weight:650; } button.secondary { background:#e6ebf3; color:var(--ink); } button.delete { background:#fff; color:var(--danger); border:1px solid #e1b6b6; padding:5px 8px; }
+      .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; } .status { min-height:1.5em; margin:0; color:var(--muted); } .status.error { color:var(--danger); font-weight:650; }
+      .board { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; } .column h2 { margin:0 0 5px; font-size:1.1rem; } .column p { margin-top:0; color:var(--muted); font-size:.92rem; } ul { padding:0; margin:12px 0 0; list-style:none; display:grid; gap:10px; } .item { border:1px solid var(--line); border-radius:7px; padding:11px; background:#fbfcff; } .item h3 { margin:0 0 4px; font-size:1rem; } .item .meta { color:var(--muted); font-size:.88rem; margin:0 0 7px; } .item .summary { margin:0 0 8px; white-space:pre-wrap; }
+      @media (max-width:760px) { .board,.form-grid { grid-template-columns:1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Inbox Triage Board</h1>
+      <p class="lede">Turn a crowded inbox into three small lists. Add only a non-sensitive subject and your own summary; this tool does not connect to or read an email account.</p>
+      <p class="notice"><strong>Privacy:</strong> Do not paste passwords, grades, health details, private addresses, or full confidential emails.</p>
+
+      <form id="email-form" novalidate>
+        <div class="form-grid">
+          <label>Subject or short label
+            <input id="subject" name="subject" maxlength="120" required placeholder="Example: Team meeting moved to Thursday" />
+          </label>
+          <label>Decision
+            <select id="bucket" name="bucket">
+              <option value="today">Do today</option>
+              <option value="later">Reply later</option>
+              <option value="reference">Reference only</option>
+            </select>
+          </label>
+        </div>
+        <label>My non-sensitive summary (optional)
+          <textarea id="summary" name="summary" maxlength="500" placeholder="What is needed, and why does it matter?"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit">Add to board</button>
+          <button class="secondary" type="button" id="clear-all">Clear all saved items</button>
+          <p class="status" id="status" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <section class="board" aria-label="Triage lists">
+        <section class="column"><h2>Do today</h2><p>Time-sensitive or high-impact.</p><ul id="today-list"></ul></section>
+        <section class="column"><h2>Reply later</h2><p>Needs a response, but not today.</p><ul id="later-list"></ul></section>
+        <section class="column"><h2>Reference only</h2><p>Useful to keep, with no action.</p><ul id="reference-list"></ul></section>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const storageKey = "inbox-triage-board-v1";
+        const form = document.querySelector("#email-form");
+        const subject = document.querySelector("#subject");
+        const summary = document.querySelector("#summary");
+        const bucket = document.querySelector("#bucket");
+        const status = document.querySelector("#status");
+        const lists = { today: document.querySelector("#today-list"), later: document.querySelector("#later-list"), reference: document.querySelector("#reference-list") };
+
+        function readItems() { try { const value = JSON.parse(localStorage.getItem(storageKey) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } }
+        function writeItems(items) { localStorage.setItem(storageKey, JSON.stringify(items)); }
+        function setStatus(message, isError = false) { status.textContent = message; status.className = isError ? "status error" : "status"; }
+        function labelFor(value) { return { today: "Do today", later: "Reply later", reference: "Reference only" }[value]; }
+
+        function render() {
+          Object.values(lists).forEach(list => list.replaceChildren());
+          const items = readItems();
+          for (const item of items) {
+            const li = document.createElement("li"); li.className = "item";
+            const title = document.createElement("h3"); title.textContent = item.subject;
+            const meta = document.createElement("p"); meta.className = "meta"; meta.textContent = `Saved ${new Date(item.createdAt).toLocaleString()}`;
+            const text = document.createElement("p"); text.className = "summary"; text.textContent = item.summary || "No summary added.";
+            const remove = document.createElement("button"); remove.type = "button"; remove.className = "delete"; remove.textContent = "Remove";
+            remove.addEventListener("click", () => { writeItems(readItems().filter(saved => saved.id !== item.id)); render(); setStatus(`Removed “${item.subject}.”`); });
+            li.append(title, meta, text, remove); lists[item.bucket].append(li);
+          }
+          for (const [name, list] of Object.entries(lists)) if (!list.children.length) { const empty = document.createElement("li"); empty.className = "meta"; empty.textContent = `No items in ${labelFor(name).toLowerCase()}.`; list.append(empty); }
+        }
+
+        form.addEventListener("submit", event => {
+          event.preventDefault();
+          const cleanSubject = subject.value.trim();
+          if (!cleanSubject) { setStatus("Enter a subject or short label before adding an item. Your summary is still here.", true); subject.focus(); return; }
+          try {
+            const items = readItems();
+            items.unshift({ id: crypto.randomUUID(), subject: cleanSubject, summary: summary.value.trim(), bucket: bucket.value, createdAt: new Date().toISOString() });
+            writeItems(items); form.reset(); bucket.value = "today"; render(); setStatus(`Added “${cleanSubject}” to ${labelFor(items[0].bucket)}.`);
+          } catch { setStatus("The item could not be saved in this browser. Keep the form open and try again after checking browser storage settings.", true); }
+        });
+        document.querySelector("#clear-all").addEventListener("click", () => { if (!readItems().length) { setStatus("There are no saved items to clear."); return; } if (window.confirm("Remove every saved triage item from this browser?")) { localStorage.removeItem(storageKey); render(); setStatus("All saved triage items were removed from this browser."); } });
+        render();
+      })();
+    </script>
+  </body>
+</html>
